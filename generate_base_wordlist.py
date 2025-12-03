@@ -2,7 +2,9 @@ import csv
 import re
 from wordfreq import iter_wordlist, zipf_frequency
 
-exclude_words = { "the", "través", "los", "las", "más", "sin", "sin", "sino", "ley" }
+exclude_words = {
+    "the", "través", "los", "las", "más", "sin", "sino", "ley", "cuyo", "claro", "aaah", "kwh"
+}
 
 def has_symbol(word):
     return bool(re.search(r"[^a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]", word))
@@ -21,11 +23,29 @@ def levenshtein_distance(a, b):
             return 1
     return 2
 
+def is_transpose(a, b):
+    if len(a) != len(b):
+        return False
+    for i in range(len(a) - 1):
+        # All letters same except for a single pair of swapped neighbors
+        if (
+            a[i] != b[i]
+            and a[i+1] != b[i+1]
+            and a[i] == b[i+1]
+            and a[i+1] == b[i]
+            and a[:i] == b[:i]
+            and a[i+2:] == b[i+2:]
+        ):
+            return True
+    return False
+
 filtered = []
-skipped_similarity = []  # To collect (filtered, keep) tuples
+skipped_similarity = []
 
 for word in iter_wordlist("es"):
     if word in exclude_words:
+        continue
+    if word.endswith("th"):
         continue
     if not (2 < len(word) < 8):
         continue
@@ -34,10 +54,10 @@ for word in iter_wordlist("es"):
     if '0' in word:
         continue
 
-    # Always check similarity, and record if filtered out
+    # Enhanced similarity check — distance 1 (insertion/substitution), OR transposition
     similar_found = False
     for w in filtered:
-        if levenshtein_distance(word, w) == 1:
+        if levenshtein_distance(word, w) == 1 or is_transpose(word, w):
             skipped_similarity.append((word, w))
             similar_found = True
             break
