@@ -45,7 +45,7 @@ skipped_similarity = []
 for word in iter_wordlist("es"):
     if word in exclude_words:
         continue
-    if word.endswith("th"):
+    if word.endswith("th") or word.endswith("ht"):
         continue
     if not (2 < len(word) < 8):
         continue
