@@ -2,19 +2,10 @@ import csv
 import re
 from wordfreq import iter_wordlist, zipf_frequency
 
-exclude_words = {"the", "través"}
+exclude_words = { "the", "través", "los", "las", "más", "sin", "sin", "sino", "ley" }
 
 def has_symbol(word):
     return bool(re.search(r"[^a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]", word))
-
-def is_similar(word, accepted_words, word_zipf):
-    for w in accepted_words:
-        if levenshtein_distance(word, w) == 1:
-            # Debug: only for high freq words
-            if word_zipf > 4:
-                print(f"[DEBUG] Filtered '{word}' due to similarity with '{w}' (zipf>4)")
-            return True
-    return False
 
 def levenshtein_distance(a, b):
     if a == b:
@@ -22,8 +13,7 @@ def levenshtein_distance(a, b):
     if abs(len(a) - len(b)) > 1:
         return max(len(a), len(b))
     if len(a) == len(b):
-        diffs = sum(1 for x, y in zip(a, b) if x != y)
-        return diffs
+        return sum(1 for x, y in zip(a, b) if x != y)
     if len(a) > len(b):
         a, b = b, a
     for i in range(len(b)):
@@ -32,7 +22,8 @@ def levenshtein_distance(a, b):
     return 2
 
 filtered = []
-zipf_freqs = [] # record frequencies to avoid recomputation
+skipped_similarity = []  # To collect (filtered, keep) tuples
+
 for word in iter_wordlist("es"):
     if word in exclude_words:
         continue
@@ -40,30 +31,44 @@ for word in iter_wordlist("es"):
         continue
     if len(word) < 4 and has_symbol(word):
         continue
-    zfreq = zipf_frequency(word, "es")
-    if is_similar(word, filtered, zfreq):
+    if '0' in word:
         continue
+
+    # Always check similarity, and record if filtered out
+    similar_found = False
+    for w in filtered:
+        if levenshtein_distance(word, w) == 1:
+            skipped_similarity.append((word, w))
+            similar_found = True
+            break
+    if similar_found:
+        continue
+
     filtered.append(word)
-    zipf_freqs.append(zfreq)
     if len(filtered) >= 7800:
         break
 
-# CSV in frequency order
+# Main CSV (by frequency)
 with open("spanish_words_filtered.csv", "w", encoding="utf-8", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(["word", "zipf_frequency"])
-    for word, zfreq in zip(filtered, zipf_freqs):
-        writer.writerow([word, zfreq])
+    for word in filtered:
+        writer.writerow([word, zipf_frequency(word, "es")])
 
-# CSV sorted alphabetically
-sorted_items = sorted(zip(filtered, zipf_freqs), key=lambda x: x[0])
+# Alphabetic CSV
 with open("spanish_words_filtered_sorted.csv", "w", encoding="utf-8", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(["word", "zipf_frequency"])
-    for word, zfreq in sorted_items:
-        writer.writerow([word, zfreq])
+    for word in sorted(filtered):
+        writer.writerow([word, zipf_frequency(word, "es")])
 
-# Debug message (average length & min zipf frequency)
+# Skipped similarity CSV
+with open("spanish_words_similarity_skipped.csv", "w", encoding="utf-8", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["filtered", "keep"])
+    for filtered_word, keep_word in skipped_similarity:
+        writer.writerow([filtered_word, keep_word])
+
 average_length = sum(len(w) for w in filtered) / len(filtered)
-min_zipf = min(zipf_freqs)
-print(f"[INFO] Selected {len(filtered)} words. Average length: {average_length:.2f}, lowest zipf_frequency: {min_zipf}", file=sys.stderr)
+min_zipf = min(zipf_frequency(w, "es") for w in filtered)
+print(f"[INFO] Selected {len(filtered)} words. Average length: {average_length:.2f}, lowest zipf_frequency: {min_zipf}")
