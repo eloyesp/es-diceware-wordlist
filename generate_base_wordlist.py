@@ -69,21 +69,19 @@ for word in iter_wordlist("es"):
         break
 
 # Main CSV (by frequency)
-with open("spanish_words_filtered.csv", "w", encoding="utf-8", newline="") as f:
+with open("spanish_words_filtered.csv", "w", encoding="utf-8") as f:
     writer = csv.writer(f)
     writer.writerow(["word", "zipf_frequency"])
     for word in filtered:
         writer.writerow([word, zipf_frequency(word, "es")])
 
-# Alphabetic CSV
-with open("spanish_words_filtered_sorted.csv", "w", encoding="utf-8", newline="") as f:
-    writer = csv.writer(f)
-    writer.writerow(["word", "zipf_frequency"])
+# Alphabetic TXT (one word per line, Unix line endings)
+with open("spanish_words_filtered_sorted.txt", "w", encoding="utf-8") as f:
     for word in sorted(filtered):
-        writer.writerow([word, zipf_frequency(word, "es")])
+        f.write(f"{word}\n")
 
 # Skipped similarity CSV
-with open("spanish_words_similarity_skipped.csv", "w", encoding="utf-8", newline="") as f:
+with open("spanish_words_similarity_skipped.csv", "w", encoding="utf-8") as f:
     writer = csv.writer(f)
     writer.writerow(["filtered", "keep"])
     for filtered_word, keep_word in skipped_similarity:
